@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="UNTAXPOINT admin panel">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="UNTAXPOINT Admin">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>UNTAXPOINT Admin</title>
+  <style>
+    /* Loading screen shown until Flutter draws its first frame */
+    html, body { margin: 0; height: 100%; background: #F5F6F8; }
+    #app-loader {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      background: #F5F6F8;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: opacity .25s ease;
+    }
+    #app-loader.hide { opacity: 0; pointer-events: none; }
+    #app-loader .brand { display: flex; align-items: center; gap: 10px; }
+    #app-loader .logo {
+      width: 36px; height: 36px; border-radius: 8px; background: #4F46E5;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; font-size: 18px;
+    }
+    #app-loader .name { color: #111827; font-weight: 700; font-size: 18px; letter-spacing: .6px; }
+    #app-loader .spinner {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2.5px solid #E5E7EB; border-top-color: #4F46E5;
+      animation: spin .8s linear infinite;
+    }
+    #app-loader .hint { color: #6B7280; font-size: 13px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <div id="app-loader" aria-live="polite">
+    <div class="brand"><div class="logo">U</div><div class="name">UNTAXPOINT</div></div>
+    <div class="spinner"></div>
+    <div class="hint">Loading admin console…</div>
+  </div>
+  <script>
+    // Flutter fires "flutter-first-frame" once the app is on screen; then fade the loader out.
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('app-loader');
+      if (!el) return;
+      el.classList.add('hide');
+      setTimeout(function () { el.remove(); }, 400);
+    });
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <!-- Google Maps for the event location picker. The key lives in web/maps_key.js (git-ignored). -->
+  <script src="maps_key.js"></script>
+  <script>
+    (function () {
+      var key = window.GOOGLE_MAPS_API_KEY;
+      if (!key) { console.warn('Google Maps key missing: add web/maps_key.js'); return; }
+      var s = document.createElement('script');
+      s.src = 'https://maps.googleapis.com/maps/api/js?v=weekly&libraries=places,geocoding&key=' + encodeURIComponent(key);
+      document.head.appendChild(s);
+    })();
+
+    // Small helpers used by the Flutter location picker (lib/maps_js.dart).
+    // Uses Places API (New) for search and the Geocoding API for "what is at this point".
+    window.utpMaps = {
+      _token: null,
+      _preds: {},
+      suggest: async function (input) {
+        var lib = await google.maps.importLibrary('places');
+        var self = window.utpMaps;
+        if (!self._token) self._token = new lib.AutocompleteSessionToken();
+        var res = await lib.AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: input, sessionToken: self._token });
+        var out = [];
+        self._preds = {};
+        (res.suggestions || []).forEach(function (sg) {
+          var p = sg.placePrediction;
+          if (!p) return;
+          self._preds[p.placeId] = p;
+          out.push({
+            placeId: p.placeId,
+            main: p.mainText ? p.mainText.text : p.text.text,
+            secondary: p.secondaryText ? p.secondaryText.text : '',
+          });
+        });
+        return JSON.stringify(out);
+      },
+      details: async function (placeId) {
+        var lib = await google.maps.importLibrary('places');
+        var self = window.utpMaps;
+        var pred = self._preds[placeId];
+        var place = pred ? pred.toPlace() : new lib.Place({ id: placeId });
+        await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+        self._token = null; // a search session ends when a place is chosen
+        return JSON.stringify({
+          name: place.displayName || '',
+          address: place.formattedAddress || '',
+          lat: place.location.lat(),
+          lng: place.location.lng(),
+        });
+      },
+      reverse: async function (lat, lng) {
+        var lib = await google.maps.importLibrary('geocoding');
+        var r = await new lib.Geocoder().geocode({ location: { lat: lat, lng: lng } });
+        var top = r.results && r.results[0];
+        return JSON.stringify(top ? { address: top.formatted_address } : {});
+      },
+    };
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
