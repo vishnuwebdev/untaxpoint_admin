@@ -44,13 +44,7 @@ class _LoginPageState extends State<LoginPage> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AppColors.violet, borderRadius: BorderRadius.circular(8)),
-                  child: const Text('U', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18)),
-                ),
+                Image.asset('assets/brand/logo.png', width: 40, height: 40, filterQuality: FilterQuality.high),
                 const SizedBox(width: 10),
                 Text('UNTAXPOINT', style: displayStyle(18).copyWith(letterSpacing: 0.6)),
               ]),

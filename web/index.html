@@ -42,11 +42,7 @@
     }
     #app-loader.hide { opacity: 0; pointer-events: none; }
     #app-loader .brand { display: flex; align-items: center; gap: 10px; }
-    #app-loader .logo {
-      width: 36px; height: 36px; border-radius: 8px; background: #4F46E5;
-      display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 700; font-size: 18px;
-    }
+    #app-loader .logo { width: 40px; height: 40px; }
     #app-loader .name { color: #111827; font-weight: 700; font-size: 18px; letter-spacing: .6px; }
     #app-loader .spinner {
       width: 22px; height: 22px; border-radius: 50%;
@@ -60,7 +56,7 @@
 </head>
 <body>
   <div id="app-loader" aria-live="polite">
-    <div class="brand"><div class="logo">U</div><div class="name">UNTAXPOINT</div></div>
+    <div class="brand"><img class="logo" src="icons/Icon-192.png" alt="UNTAXPOINT"><div class="name">UNTAXPOINT</div></div>
     <div class="spinner"></div>
     <div class="hint">Loading admin console…</div>
   </div>

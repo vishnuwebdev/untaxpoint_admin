@@ -156,13 +156,7 @@ class _Sidebar extends StatelessWidget {
         SizedBox(
           height: 40,
           child: Row(mainAxisAlignment: collapsed ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-            Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.violet, borderRadius: BorderRadius.circular(8)),
-              child: const Text('U', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
-            ),
+            Image.asset('assets/brand/logo.png', width: 32, height: 32, filterQuality: FilterQuality.high),
             if (!collapsed) ...[
               const SizedBox(width: 10),
               Expanded(
