@@ -52,6 +52,22 @@ String relative(Object? v) {
 }
 
 /// snake_case -> "Sentence case".
+/// Member statuses as admins see them ("suspended" in the database = deactivated).
+const userStatusLabels = {'active': 'Active', 'suspended': 'Deactivated', 'deleted': 'Deleted'};
+
+/// Seconds -> minutes text for inputs: 300 -> "5", 90 -> "1.5".
+String secondsToMinutes(Object? s) {
+  if (s == null) return '';
+  final m = (s as num) / 60;
+  return m == m.roundToDouble() ? '${m.round()}' : m.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+}
+
+/// Minutes text -> whole seconds ("1.5" -> 90). Null when not a number.
+int? minutesToSeconds(String text) {
+  final m = double.tryParse(text.trim());
+  return m == null ? null : (m * 60).round();
+}
+
 String humanize(Object? v) {
   final s = '${v ?? ''}'.replaceAll('_', ' ');
   return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

@@ -38,6 +38,8 @@ class _EventFormPageState extends State<EventFormPage> {
   final _lat = TextEditingController();
   final _lng = TextEditingController();
   final _radius = TextEditingController();
+  final _stay = TextEditingController();
+  final _return = TextEditingController();
   final _pool = TextEditingController();
   final _winners = TextEditingController(text: '10');
   DateTime? _startsAt;
@@ -79,6 +81,8 @@ class _EventFormPageState extends State<EventFormPage> {
       _lat.text = '${e['latitude']}';
       _lng.text = '${e['longitude']}';
       _radius.text = '${e['radiusMeters']}';
+      _stay.text = secondsToMinutes(e['staySeconds'] ?? 300);
+      _return.text = secondsToMinutes(e['returnSeconds'] ?? 300);
       _pool.text = centsToInput(e['poolCents']);
       _winners.text = '${e['maxWinners']}';
       _startsAt = parseDate(e['startsAt']);
@@ -89,6 +93,8 @@ class _EventFormPageState extends State<EventFormPage> {
       final now = DateTime.now();
       _startsAt = DateTime(now.year, now.month, now.day, now.hour + 1);
       _endsAt = _startsAt!.add(const Duration(hours: 2));
+      _stay.text = '5';
+      _return.text = '5';
     }
     _loadDefaults();
   }
@@ -102,7 +108,14 @@ class _EventFormPageState extends State<EventFormPage> {
     if (!_editing && api.can('settings:read')) {
       try {
         final s = (await api.get('/settings')).map;
-        if (mounted && _radius.text.isEmpty) setState(() => _radius.text = '${(s['values'] as Map)['default_radius_meters']}');
+        final v = s['values'] as Map;
+        if (mounted) {
+          setState(() {
+            if (_radius.text.isEmpty) _radius.text = '${v['default_radius_meters']}';
+            if (v['default_stay_seconds'] != null) _stay.text = secondsToMinutes(v['default_stay_seconds']);
+            if (v['default_return_seconds'] != null) _return.text = secondsToMinutes(v['default_return_seconds']);
+          });
+        }
       } catch (_) {}
     }
   }
@@ -239,6 +252,8 @@ class _EventFormPageState extends State<EventFormPage> {
       'latitude': lat,
       'longitude': lng,
       'radiusMeters': radius,
+      'staySeconds': minutesToSeconds(_stay.text),
+      'returnSeconds': minutesToSeconds(_return.text),
     };
     // Live event: confirm before moving the location.
     if (_committedLocked && _locationChanged(lat, lng, radius)) {
@@ -368,6 +383,26 @@ class _EventFormPageState extends State<EventFormPage> {
                         child: Text('Tip: copy coordinates from Google Maps (right-click a place). Map picking turns on once a Maps API key is set up.',
                             style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
                       ),
+                  ]),
+                ),
+                SectionCard(
+                  title: 'Stay to enter',
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Wrap(spacing: 12, runSpacing: 12, children: [
+                      _num(_stay, 'Stay time (minutes) *', decimal: true, validator: (v) {
+                        final n = double.tryParse((v ?? '').trim());
+                        return n == null || n < 0 || n > 1440 ? 'Between 0 and 1440' : null;
+                      }),
+                      _num(_return, 'Time to come back (minutes) *', decimal: true, validator: (v) {
+                        final n = double.tryParse((v ?? '').trim());
+                        return n == null || n * 60 < 10 || n > 120 ? 'Between 0.2 and 120' : null;
+                      }),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text('Members must keep the app open and stay inside the radius for the stay time before their entry and winner slot count. '
+                        'If they leave, they have the "come back" time to return, or the entry fails and they cannot try this event again. '
+                        'Use 0 for instant entry. Changes apply to new check-ins only.',
+                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
                   ]),
                 ),
                 SectionCard(

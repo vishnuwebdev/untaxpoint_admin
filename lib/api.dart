@@ -206,6 +206,30 @@ class Api {
     return ApiResult(json is Map ? json['data'] : json, meta);
   }
 
+  /// GET a file (e.g. a PDF export) as bytes, refreshing the session once if needed.
+  Future<Uint8List> getBytes(String path, {Map<String, dynamic>? query}) async {
+    Future<Uint8List> attempt() async {
+      final req = http.Request('GET', _uri(path, query));
+      if (_accessToken != null) req.headers['Authorization'] = 'Bearer $_accessToken';
+      http.Response res;
+      try {
+        res = await http.Response.fromStream(await req.send());
+      } catch (_) {
+        throw ApiException(0, 'network_error', 'Cannot reach the API at $baseUrl. Is it running?');
+      }
+      if (res.statusCode >= 400) _decode(res); // throws ApiException with the server's message
+      return res.bodyBytes;
+    }
+
+    try {
+      return await attempt();
+    } on ApiException catch (e) {
+      if (e.status == 401 && e.code == 'token_invalid' && await _refresh()) return attempt();
+      if (e.status == 401) await _clearSession();
+      rethrow;
+    }
+  }
+
   /// Upload event images (multipart, field "images").
   Future<ApiResult> uploadImages(String eventId, List<UploadFile> files) async {
     Future<ApiResult> attempt() async {

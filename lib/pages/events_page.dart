@@ -67,7 +67,7 @@ class _EventsPageState extends State<EventsPage> {
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 SimpleTable(
                   emptyMessage: 'No events found',
-                  columns: const ['Event', 'Status', 'Prize pool', 'Winner slots', 'Entries', 'Starts', 'Ends'],
+                  columns: const ['Event', 'Status', 'Prize pool', 'Winner slots', 'Entries', 'Reactions', 'Starts', 'Ends'],
                   rows: [
                     for (final e in items)
                       [
@@ -82,6 +82,12 @@ class _EventsPageState extends State<EventsPage> {
                         Text(money(e['poolCents'])),
                         Text('${e['winnersCount']}/${e['maxWinners']}'),
                         Text('${e['participantsCount']}'),
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.thumb_up_alt_outlined, size: 15, color: Color(0xFF4F46E5)),
+                          Text(' ${(e['reactions'] as Map?)?['like'] ?? 0}    '),
+                          const Icon(Icons.favorite_border, size: 15, color: Color(0xFFDB2777)),
+                          Text(' ${(e['reactions'] as Map?)?['love'] ?? 0}'),
+                        ]),
                         Text(dateTime(e['startsAt'])),
                         Text(dateTime(e['endsAt'])),
                       ],

@@ -5,9 +5,11 @@ import '../api.dart';
 import '../format.dart';
 import '../widgets.dart';
 
-/// Settings shown in the form, in order. Cents settings are edited in dollars.
+/// Settings shown in the form, in order. Cents settings are edited in dollars, 'min' settings (stored in seconds) in minutes.
 const _fields = [
   ('default_radius_meters', 'Default entry radius for new events', 'm', false),
+  ('default_stay_seconds', 'Default stay time to validate an entry (0 = instant)', 'min', false),
+  ('default_return_seconds', 'Default time to come back after leaving', 'min', false),
   ('max_location_accuracy_meters', 'Reject entries when GPS accuracy is worse than', 'm', false),
   ('nearby_notification_radius_meters', 'Nearby-event notification radius', 'm', false),
   ('min_withdrawal_cents', 'Minimum withdrawal', '\$', true),
@@ -32,7 +34,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void _fill(Map values) {
     for (final f in _fields) {
       final v = values[f.$1];
-      _ctrls[f.$1]!.text = v == null ? '' : (f.$4 ? centsToInput(v) : '$v');
+      _ctrls[f.$1]!.text = v == null ? '' : (f.$4 ? centsToInput(v) : f.$3 == 'min' ? secondsToMinutes(v) : '$v');
     }
   }
 
@@ -41,7 +43,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final body = <String, dynamic>{};
     for (final f in _fields) {
       final t = _ctrls[f.$1]!.text.trim();
-      body[f.$1] = f.$4 ? (double.parse(t) * 100).round() : int.parse(t);
+      body[f.$1] = f.$4 ? (double.parse(t) * 100).round() : f.$3 == 'min' ? minutesToSeconds(t)! : int.parse(t);
     }
     setState(() => _busy = true);
     try {
@@ -82,12 +84,14 @@ class _SettingsPageState extends State<SettingsPage> {
                       decoration: InputDecoration(
                         labelText: f.$2,
                         prefixText: f.$3 == '\$' ? '\$ ' : null,
-                        suffixText: f.$3 == 'm' ? 'meters' : null,
+                        suffixText: f.$3 == 'm' ? 'meters' : f.$3 == 'min' ? 'minutes' : null,
                       ),
-                      keyboardType: TextInputType.numberWithOptions(decimal: f.$4),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(f.$4 ? r'[0-9.]' : r'[0-9]'))],
+                      keyboardType: TextInputType.numberWithOptions(decimal: f.$4 || f.$3 == 'min'),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(f.$4 || f.$3 == 'min' ? r'[0-9.]' : r'[0-9]'))],
                       validator: (v) {
                         final n = double.tryParse((v ?? '').trim());
+                        if (f.$1 == 'default_stay_seconds') return n == null || n < 0 || n > 1440 ? 'Between 0 and 1440 minutes' : null;
+                        if (f.$1 == 'default_return_seconds') return n == null || n * 60 < 10 || n > 120 ? 'Between 0.2 and 120 minutes' : null;
                         if (n == null || n <= 0) return 'Enter a positive number';
                         return null;
                       },
@@ -95,7 +99,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
               ]),
               const SizedBox(height: 8),
-              Text('The default radius only pre-fills new events; each event keeps its own radius.',
+              Text('The default radius, stay time and return time only pre-fill new events; each event keeps its own values.',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
               if (canWrite) ...[
                 const SizedBox(height: 16),

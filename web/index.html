@@ -69,6 +69,19 @@
       setTimeout(function () { el.remove(); }, 400);
     });
   </script>
+  <script>
+    // Save bytes fetched by the app (e.g. the members PDF) as a file download. Used by lib/download_js.dart.
+    window.utpDownload = function (bytes, name, mime) {
+      var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    };
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

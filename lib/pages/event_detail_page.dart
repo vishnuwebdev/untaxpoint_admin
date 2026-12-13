@@ -109,6 +109,13 @@ class _EventDetailPageState extends State<EventDetailPage> {
           StatCard(label: 'Winner slots taken', value: '${e['winnersCount']} / ${e['maxWinners']}', icon: Icons.military_tech),
           StatCard(label: 'Accepted entries', value: '${stats['acceptedParticipants']}', icon: Icons.how_to_reg, hint: '${stats['uniqueUsers']} members tried'),
           StatCard(label: 'Rejected attempts', value: '${stats['rejectedRequests']}', icon: Icons.block, color: const Color(0xFFC62828)),
+          StatCard(label: 'Stay check-ins', icon: Icons.timer_outlined,
+              value: '${(e['checkins'] as Map?)?['in_progress'] ?? 0} staying now',
+              hint: '${(e['checkins'] as Map?)?['confirmed'] ?? 0} completed · ${(e['checkins'] as Map?)?['failed'] ?? 0} failed · '
+                  'stay ${secondsToMinutes(e['staySeconds'])} min, return ${secondsToMinutes(e['returnSeconds'])} min'),
+          StatCard(label: 'Reactions', icon: Icons.favorite, color: const Color(0xFFDB2777),
+              value: '${(e['reactions'] as Map?)?['like'] ?? 0} likes · ${(e['reactions'] as Map?)?['love'] ?? 0} loves',
+              hint: 'Members can react only while the event is live'),
           if (status != 'completed' && status != 'expired' && status != 'cancelled')
             StatCard(label: status == 'scheduled' || stored == 'draft' ? 'Starts' : 'Ends',
                 value: relative(status == 'scheduled' || stored == 'draft' ? e['startsAt'] : e['endsAt']), icon: Icons.timer_outlined),

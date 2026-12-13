@@ -21,20 +21,92 @@ class _UserDetailPageState extends State<UserDetailPage> {
     String? reason;
     if (action == 'suspend' || action == 'flag') {
       reason = await textDialog(context,
-          title: action == 'suspend' ? 'Suspend member' : 'Flag member',
+          title: action == 'suspend' ? 'Deactivate member' : 'Flag member',
           label: 'Reason',
           message: action == 'suspend'
-              ? 'The member is signed out and cannot use the app until reactivated. Their wallet balance is kept.'
+              ? 'The member is signed out right away and cannot sign in to the app until you activate the account again. Their wallet balance is kept.'
               : 'Flagged members can still use the app, but all their withdrawals are held for review.',
-          confirmLabel: action == 'suspend' ? 'Suspend' : 'Flag');
+          confirmLabel: action == 'suspend' ? 'Deactivate' : 'Flag');
       if (reason == null) return;
     }
     try {
       await api.post('/users/${widget.userId}/$action', {if (reason != null) 'reason': reason});
-      if (mounted) showOk(context, 'Done');
+      if (mounted) showOk(context, const {'suspend': 'Member deactivated', 'reactivate': 'Member activated'}[action] ?? 'Done');
       _loader.currentState?.reload();
     } catch (e) {
       if (mounted) showError(context, e);
+    }
+  }
+
+  Future<void> _edit(Map<String, dynamic> u) async {
+    final name = TextEditingController(text: '${u['fullName'] ?? ''}');
+    final email = TextEditingController(text: '${u['email'] ?? ''}');
+    final phone = TextEditingController(text: '${u['phone'] ?? ''}');
+    final formKey = GlobalKey<FormState>();
+    var saving = false;
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierColor: AppColors.ink.withValues(alpha: 0.4),
+      builder: (c) => StatefulBuilder(
+        builder: (c, setDialog) => AlertDialog(
+          title: const Text('Edit member profile'),
+          content: SizedBox(
+            width: 440,
+            child: Form(
+              key: formKey,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextFormField(
+                  controller: name,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Full name'),
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email',
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                  validator: (v) => (v ?? '').trim().length > 32 ? 'Too long' : null,
+                ),
+              ]),
+            ),
+          ),
+          actions: [
+            OutlinedButton(onPressed: saving ? null : () => Navigator.pop(c), child: const Text('Cancel')),
+            GradientButton(
+              label: saving ? 'Saving…' : 'Save',
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialog(() => saving = true);
+                      try {
+                        await api.patch('/users/${widget.userId}', {
+                          'fullName': name.text.trim(),
+                          'email': email.text.trim(),
+                          'phone': phone.text.trim().isEmpty ? null : phone.text.trim(),
+                        });
+                        if (c.mounted) Navigator.pop(c, true);
+                      } catch (e) {
+                        setDialog(() => saving = false);
+                        if (mounted) showError(context, e);
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      if (mounted) showOk(context, 'Profile updated');
+      _loader.currentState?.reload();
     }
   }
 
@@ -90,10 +162,11 @@ class _UserDetailPageState extends State<UserDetailPage> {
           title: '${u['fullName']}',
           subtitle: '${u['email']}${u['phone'] != null ? ' · ${u['phone']}' : ''} · joined ${dateOnly(u['createdAt'])}',
           actions: [
-            StatusChip(status),
+            StatusChip(status, label: userStatusLabels[status]),
+            if (canWrite && status != 'deleted') OutlinedButton.icon(onPressed: () => _edit(u), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Edit profile')),
             if (u['isFlagged'] == true) const StatusChip('flagged'),
-            if (canWrite && status == 'active') OutlinedButton(onPressed: () => _action('suspend'), child: const Text('Suspend')),
-            if (canWrite && status == 'suspended') GradientButton(colors: AppGradients.forest, onPressed: () => _action('reactivate'), label: 'Reactivate'),
+            if (canWrite && status == 'active') OutlinedButton(onPressed: () => _action('suspend'), child: const Text('Deactivate')),
+            if (canWrite && status == 'suspended') GradientButton(colors: AppGradients.forest, onPressed: () => _action('reactivate'), label: 'Activate'),
             if (canWrite && u['isFlagged'] != true) TextButton(onPressed: () => _action('flag'), child: const Text('Flag')),
             if (canWrite && u['isFlagged'] == true) TextButton(onPressed: () => _action('unflag'), child: const Text('Remove flag')),
           ],
@@ -124,7 +197,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
             SizedBox(
               width: 420,
               child: Column(children: [
-                if (u['statusReason'] != null) InfoRow('Suspension reason', '${u['statusReason']}'),
+                if (u['statusReason'] != null) InfoRow('Deactivation reason', '${u['statusReason']}'),
                 if (u['flagReason'] != null) InfoRow('Flag reason', '${u['flagReason']}'),
                 InfoRow('Last known location', u['lastLocation'] == null
                     ? '—'

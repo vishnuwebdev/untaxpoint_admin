@@ -1,25 +1,26 @@
 {
   // UNTAXPOINT Admin – open the "admin" folder in VS Code, then Run and Debug.
   // Port 8080 matches the Google Maps key restriction (http://localhost:8080/*).
+  // Local needs the API running on this Mac (start it from the root folder's launch configs or `npm run dev` in api/).
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Admin (Chrome) – live server API",
-      "type": "dart",
-      "request": "launch",
-      "program": "lib/main.dart",
-      "deviceId": "chrome",
-      "flutterMode": "debug",
-      "args": ["--web-port", "8080"]
-    },
-    {
-      "name": "Admin (Chrome) – local API",
+      "name": "Admin – Local (local API)",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
       "deviceId": "chrome",
       "flutterMode": "debug",
       "args": ["--web-port", "8080", "--dart-define=API_BASE_URL=http://localhost:3000"]
+    },
+    {
+      "name": "Admin – Remote (server API)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "flutterMode": "debug",
+      "args": ["--web-port", "8080", "--dart-define=API_BASE_URL=http://63.142.251.228:3000"]
     }
   ]
 }

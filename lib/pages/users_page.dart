@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../download_js.dart';
 import '../format.dart';
 import '../widgets.dart';
 import 'user_detail_page.dart';
@@ -18,6 +19,21 @@ class _UsersPageState extends State<UsersPage> {
   String? _sort;
   int _page = 1;
   Key _key = UniqueKey();
+  bool _exporting = false;
+
+  /// Downloads a PDF of every member matching the current search and status filter.
+  Future<void> _exportPdf() async {
+    setState(() => _exporting = true);
+    try {
+      final bytes = await api.getBytes('/users/export.pdf', query: {'q': _q, 'status': _status, 'sort': _sort});
+      final d = DateTime.now();
+      downloadFile(bytes, 'untaxpoint-members-${d.year}-${two(d.month)}-${two(d.day)}.pdf', 'application/pdf');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
 
   void _set(VoidCallback f) => setState(() {
         f();
@@ -27,7 +43,15 @@ class _UsersPageState extends State<UsersPage> {
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.fromLTRB(28, 28, 28, 40), children: [
-      const PageHeader(title: 'Members', subtitle: 'Wallets, event history, withdrawals and donations of every member'),
+      PageHeader(title: 'Members', subtitle: 'Wallets, event history, withdrawals and donations of every member', actions: [
+        OutlinedButton.icon(
+          onPressed: _exporting ? null : _exportPdf,
+          icon: _exporting
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+          label: const Text('Download PDF'),
+        ),
+      ]),
       FilterBar(children: [
         SearchBox(hint: 'Name, email or phone', onSearch: (v) => _set(() {
               _q = v;
@@ -36,7 +60,7 @@ class _UsersPageState extends State<UsersPage> {
         FilterDropdown(
             label: 'Status',
             value: _status,
-            options: const {'active': 'Active', 'suspended': 'Suspended'},
+            options: const {'active': 'Active', 'suspended': 'Deactivated'},
             onChanged: (v) => _set(() {
                   _status = v;
                   _page = 1;
@@ -67,7 +91,7 @@ class _UsersPageState extends State<UsersPage> {
                           Text('${u['email']}', style: Theme.of(context).textTheme.bodySmall),
                         ]),
                         Row(mainAxisSize: MainAxisSize.min, children: [
-                          StatusChip('${u['status']}'),
+                          StatusChip('${u['status']}', label: userStatusLabels['${u['status']}']),
                           if (u['isFlagged'] == true) const Padding(padding: EdgeInsets.only(left: 4), child: StatusChip('flagged')),
                         ]),
                         Text(money(u['walletCents']), style: const TextStyle(fontWeight: FontWeight.w600)),
